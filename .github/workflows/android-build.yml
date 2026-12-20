@@ -60,6 +60,10 @@ jobs:
         working-directory: orbis-player
         run: npx cap sync android
 
+      - name: Fix Gradle repository mode
+        run: |
+          sed -i 's/RepositoriesMode.PREFER_SETTINGS/RepositoriesMode.PREFER_PROJECT/g' orbis-player/android/settings.gradle
+
       - name: Build APK
         working-directory: orbis-player/android
         run: gradle --no-daemon assembleDebug
