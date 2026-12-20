@@ -61,8 +61,23 @@ jobs:
         run: npx cap sync android
 
       - name: Fix Gradle repository mode
+        shell: bash
         run: |
-          sed -i 's/RepositoriesMode.PREFER_SETTINGS/RepositoriesMode.PREFER_PROJECT/g' orbis-player/android/settings.gradle
+          mapfile -t FILES < <(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \))
+          PATCHED=0
+          for FILE in "${FILES[@]}"; do
+            if grep -q "RepositoriesMode.PREFER_SETTINGS" "$FILE"; then
+              sed -i 's/RepositoriesMode.PREFER_SETTINGS/RepositoriesMode.PREFER_PROJECT/g' "$FILE"
+              echo "Corrigido: $FILE"
+              PATCHED=1
+            fi
+          done
+          if [ "$PATCHED" -eq 0 ]; then
+            echo "Não encontrei PREFER_SETTINGS nos arquivos settings.gradle."
+            echo "Arquivos encontrados:"
+            printf '%s\n' "${FILES[@]}"
+            exit 1
+          fi
 
       - name: Build APK
         working-directory: orbis-player/android
