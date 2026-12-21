@@ -1,10 +1,10 @@
-name: Build OrbisPlayer APK
+name: Build Tatu Music Player APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "orbis-player-v1.4.1-build-fixed.zip"
+      - "Tatu-Music-Player-v1.6.0-SPLASH-INTEGRADA.zip"
       - ".github/workflows/android-build.yml"
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -o -q orbis-player-v1.4.1-build-fixed.zip -d .
+        run: unzip -o -q Tatu-Music-Player-v1.6.0-SPLASH-INTEGRADA.zip -d .
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -92,7 +92,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OrbisPlayer-debug-apk
+          name: TatuMusicPlayer-debug-apk
           path: orbis-player/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
