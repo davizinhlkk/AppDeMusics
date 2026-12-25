@@ -1,10 +1,11 @@
+
 name: Build Tatu Music Player APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "Tatu-Music-Player-v1.6.0-SPLASH-INTEGRADA.zip"
+      - "Tatu-Music-Player-2.0.3-identidade-migrada.zip"
       - ".github/workflows/android-build.yml"
 
 permissions:
@@ -19,7 +20,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -o -q Tatu-Music-Player-v1.6.0-SPLASH-INTEGRADA.zip -d .
+        run: unzip -o -q Tatu-Music-Player-2.0.3-identidade-migrada.zip -d .
+
+      - name: Verify project
+        run: |
+          test -f tatu-music-player/package.json
+          test -f tatu-music-player/android/settings.gradle.kts
+          test -f tatu-music-player/android/app/build.gradle.kts
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -35,64 +42,40 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install SDK packages
+      - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
 
       - name: Install dependencies
-        working-directory: orbis-player
+        working-directory: tatu-music-player
         run: npm install
 
       - name: Run tests
-        working-directory: orbis-player
+        working-directory: tatu-music-player
         run: npm test
 
       - name: Build web app
-        working-directory: orbis-player
+        working-directory: tatu-music-player
         run: npm run build
 
       - name: Sync Capacitor
-        working-directory: orbis-player
+        working-directory: tatu-music-player
         run: npx cap sync android
 
-      - name: Fix Gradle repository mode
-        shell: bash
-        run: |
-          mapfile -t FILES < <(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \))
-
-          if [ "${#FILES[@]}" -eq 0 ]; then
-            echo "Nenhum settings.gradle encontrado."
-            exit 1
-          fi
-
-          for FILE in "${FILES[@]}"; do
-            echo "Analisando: $FILE"
-            sed -i -E 's/RepositoriesMode\.[A-Z_]+/RepositoriesMode.PREFER_PROJECT/g' "$FILE"
-            cat "$FILE"
-          done
-
       - name: Enable AndroidX
-        shell: bash
         run: |
-          mkdir -p orbis-player/android
-          touch orbis-player/android/gradle.properties
-          if ! grep -qxF 'android.useAndroidX=true' orbis-player/android/gradle.properties; then
-            echo 'android.useAndroidX=true' >> orbis-player/android/gradle.properties
-          fi
-          cat orbis-player/android/gradle.properties
+          grep -qxF 'android.useAndroidX=true' tatu-music-player/android/gradle.properties || echo 'android.useAndroidX=true' >> tatu-music-player/android/gradle.properties
 
       - name: Build APK
-        working-directory: orbis-player/android
+        working-directory: tatu-music-player/android
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TatuMusicPlayer-debug-apk
-          path: orbis-player/android/app/build/outputs/apk/debug/*.apk
+          name: TatuMusicPlayer-2.0.3-debug-apk
+          path: tatu-music-player/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
