@@ -1,11 +1,11 @@
-
 name: Build Tatu Music Player APK
 
 on:
   workflow_dispatch:
+
   push:
     paths:
-      - "Tatu-Music-Player-2.0.3-identidade-migrada.zip"
+      - "Tatu-Music-Player-2.0.5-optimized.zip"
       - ".github/workflows/android-build.yml"
 
 permissions:
@@ -13,22 +13,32 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: unzip -o -q Tatu-Music-Player-2.0.3-identidade-migrada.zip -d .
+      - name: Verify ZIP
+        run: |
+          test -f Tatu-Music-Player-2.0.5-optimized.zip
+          unzip -t Tatu-Music-Player-2.0.5-optimized.zip
 
-      - name: Verify project
+      - name: Extract project
+        run: |
+          unzip -o -q Tatu-Music-Player-2.0.5-optimized.zip -d .
+
+      - name: Verify project structure
         run: |
           test -f orbis-player/package.json
+          test -f orbis-player/capacitor.config.json
           test -f orbis-player/android/settings.gradle.kts
           test -f orbis-player/android/app/build.gradle.kts
+          test -f orbis-player/android/gradlew
+          test -f orbis-player/tests/run-all.mjs
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -43,20 +53,25 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install dependencies
         working-directory: orbis-player
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Run tests
+      - name: Check dependencies
+        working-directory: orbis-player
+        run: npm run lint:deps
+
+      - name: Run JavaScript tests
         working-directory: orbis-player
         run: npm test
 
-      - name: Build web app
+      - name: Build web application
         working-directory: orbis-player
         run: npm run build
 
@@ -64,18 +79,27 @@ jobs:
         working-directory: orbis-player
         run: npx cap sync android
 
-      - name: Enable AndroidX
-        run: |
-          grep -qxF 'android.useAndroidX=true' orbis-player/android/gradle.properties || echo 'android.useAndroidX=true' >> orbis-player/android/gradle.properties
-
-      - name: Build APK
+      - name: Prepare Gradle Wrapper
         working-directory: orbis-player/android
-        run: gradle --no-daemon assembleDebug
+        run: chmod +x gradlew
+
+      - name: Run Android unit tests
+        working-directory: orbis-player/android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK
+        working-directory: orbis-player/android
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Verify APK
+        run: |
+          test -f orbis-player/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh orbis-player/android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TatuMusicPlayer-2.0.3-debug-apk
-          path: orbis-player/android/app/build/outputs/apk/debug/*.apk
+          name: TatuMusicPlayer-2.0.5-debug-apk
+          path: orbis-player/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
